@@ -24,6 +24,7 @@
   // En local (localhost) se usa siempre server.js.
   window.TESLA_RUNNER_API = 'https://tesla-runner-api.jamarlli.workers.dev';
 </script>
+<script defer src="https://contador.jamarlli.workers.dev/c.js" data-sitio="tesla-runner"></script>
 <style>
   html, body { margin: 0; min-height: 100%; background: #fff; transition: background 1s; touch-action: pan-y;
                -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -888,6 +889,7 @@ function gameOver(boom) {
   setTimeout(() => { if (S.crashed) showOver(); }, CFG.GAMEOVER_CLEAR_TIME);
   const sc = score();
   if (sc > hiScore) { hiScore = sc; try { localStorage.setItem('teslaRunnerHi', hiScore); } catch (e) {} }
+  window.contador?.evento('fin', String(sc));
 }
 
 /* ===== Render ===== */
@@ -1034,15 +1036,16 @@ requestAnimationFrame(loop);
 /*__TEST_HOOK__*/
 
 /* ===== Input ===== */
+function startGame() { S.playing = S.activated = true; window.contador?.evento('partida'); }
 function tryRestart() {
-  if (S.crashed && S.time - S.crashedAt >= CFG.GAMEOVER_CLEAR_TIME) { reset(); hideOver(); S.playing = S.activated = true; return true; }
+  if (S.crashed && S.time - S.crashedAt >= CFG.GAMEOVER_CLEAR_TIME) { reset(); hideOver(); startGame(); return true; }
   return false;
 }
 // Espacio / Enter / puntero: saltar y, mantenido en el aire, propulsar
 function press() {
   if (S.crashed) { if (tryRestart()) { S.keyHeld = true; startJump(); } return; }
   S.keyHeld = true;
-  if (!S.playing) S.playing = S.activated = true;
+  if (!S.playing) startGame();
   if (S.phase !== 'ramp' && !S.car.jumping) startJump();
 }
 function release() { S.keyHeld = false; if (S.car.jumping) endJump(); }
@@ -1051,7 +1054,7 @@ function pressUp() {
   S.keys.up = true;
   if (S.playing && !S.crashed && S.car.jumping && S.phase !== 'ramp') S.rotReq.ud = 1;
   if (S.crashed) { if (tryRestart()) { S.keys.up = true; S.upLock = true; startJump(); } return; }
-  if (!S.playing) S.playing = S.activated = true;
+  if (!S.playing) startGame();
   if (S.phase !== 'ramp' && !S.car.jumping) { startJump(); S.upLock = true; }
 }
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
